@@ -134,3 +134,11 @@ $probeJdk = (Get-ChildItem .tools/jdk17 -Directory | Select-Object -First 1).Ful
 Android `LineupChecks` 使用应用 private files 中的 `lineup-fixture-list.jpg`、`lineup-fixture-replace.jpg`、`lineup-fixture-applied.jpg`、`lineup-fixture-board.jpg`，回放用户提供的四张原始截图；原图不公开打包。检查第三套按钮、第三行头像、第一套取消按钮不能干扰第三套、同名第一/第三套选择、紧凑截图和收藏成功遮挡。它不派发游戏手势，存储检查只用隔离的 `lineup_checks_only` 设置。
 
 导入保存的预览位于应用 private `files/lineups/`，新版本使用 `-row3.png` 后缀，旧的首行预览在下一次明确导入时更新。`LineupImporter`、`LineupFlow`、`LineupVision` 管理独立流程，复用同一个手势互斥门；普通购买循环在导入活动期间不运行。
+
+## v0.11.0 赛季与性能验证
+
+`SeasonCatalog` 统一决定目录、头像路径及阵容存储空间；S18 使用旧 `probe` 阵容数据，S19/S16 使用独立阵容空间，运行开关和金币设置仍共用。旧 S18 OCR/阵容测试显式固定 S18，避免随用户所选赛季变化。
+
+运行 `adb shell am instrument -w local.jcc.probe/.SeasonChecks` 验证三季目录、头像解码与隔离的测试设置。若应用私有目录存在 `season-live.png`，额外只读回放 S19 样本并输出耗时；不会点击游戏。测试之后运行 `tools/rebind_service.ps1` 恢复已有授权，自动操作保持暂停。
+
+`ActionGateCheck` 验证 1000 次随机刷新间隔、购买不受刷新间隔阻塞、串行动作与旧回调隔离。刷新后额外等待改为 0ms，购买后 16ms，刷新派发之间随机取 180～220ms 下限。系统截图间隔和稳定帧仍限制实际吞吐，不能用该下限代替整轮测量。

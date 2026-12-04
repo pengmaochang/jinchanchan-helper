@@ -3,6 +3,7 @@
     <instrumentation android:name=".OcrChecks" android:targetPackage="local.jcc.probe" android:label="Read-only OCR fixture check" />
     <instrumentation android:name=".DeckChecks" android:targetPackage="local.jcc.probe" android:label="Isolated named deck checks" />
     <instrumentation android:name=".LineupChecks" android:targetPackage="local.jcc.probe" android:label="Read-only lineup fixture checks" />
+    <instrumentation android:name=".SeasonChecks" android:targetPackage="local.jcc.probe" android:label="Isolated season catalog checks" />
     <application android:label="@string/app_name" android:icon="@drawable/jcc_icon" android:roundIcon="@drawable/jcc_icon" android:theme="@style/AppTheme" android:allowBackup="false" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

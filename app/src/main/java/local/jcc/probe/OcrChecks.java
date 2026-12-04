@@ -7,10 +7,15 @@ import java.io.File;
 
 /** Read-only fixture harness; never invokes gestures or starts an automation session. */
 public class OcrChecks extends Instrumentation {
+    private android.content.Context legacyCatalog(){
+        android.content.Context base=getTargetContext();
+        android.content.SharedPreferences p=base.getSharedPreferences("legacy_catalog_checks_only",0);p.edit().putInt("season",18).commit();
+        return new android.content.ContextWrapper(base){public android.content.SharedPreferences getSharedPreferences(String name,int mode){return name.equals("probe")?p:super.getSharedPreferences(name,mode);}};
+    }
     @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); start(); }
     @Override public void onStart() {
         Bundle result = new Bundle();
-        try (ShopOcr ocr = new ShopOcr(getTargetContext())) {
+        try (ShopOcr ocr = new ShopOcr(legacyCatalog())) {
             StringBuilder log = new StringBuilder();
             StringBuilder failures = new StringBuilder();
             for (int i = 0; i < 4; i++) {

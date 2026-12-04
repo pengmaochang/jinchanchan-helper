@@ -8,6 +8,11 @@ import java.util.*;
 
 /** Reads fixture screens and isolated preferences only; never invokes game gestures. */
 public class LineupChecks extends Instrumentation {
+    private android.content.Context legacyCatalog(){
+        android.content.Context base=getTargetContext();
+        android.content.SharedPreferences p=base.getSharedPreferences("legacy_catalog_checks_only",0);p.edit().putInt("season",18).commit();
+        return new android.content.ContextWrapper(base){public android.content.SharedPreferences getSharedPreferences(String name,int mode){return name.equals("probe")?p:super.getSharedPreferences(name,mode);}};
+    }
     @Override public void onCreate(Bundle args){super.onCreate(args);start();}
     private static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
     private Bitmap fixture(String name){return BitmapFactory.decodeFile(new File(getTargetContext().getFilesDir(),"lineup-fixture-"+name+".jpg").getAbsolutePath());}
@@ -20,7 +25,7 @@ public class LineupChecks extends Instrumentation {
     @Override public void onStart(){Bundle result=new Bundle();
         String[] third={"崔丝塔娜","赫卡里姆","艾希","茂凯","纳尔","莉莉娅","拉莫斯","霞","洛"};
         String[] karma={"卡尔玛","乐芙兰","瑟庄妮","凯尔","芸阿娜","约里克","蕾欧娜","阿兹尔"};
-        try(LineupVision vision=new LineupVision(getTargetContext())) {
+        try(LineupVision vision=new LineupVision(legacyCatalog())) {
             for(String name:new String[]{"list","replace","applied","board"}) {
                 Bitmap image=fixture(name);check(image!=null,"Missing fixture "+name);
                 try {

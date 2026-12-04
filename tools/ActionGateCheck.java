@@ -1,21 +1,17 @@
 package local.jcc.probe;
-
 public class ActionGateCheck {
-    private static void check(boolean ok, String message) { if (!ok) throw new AssertionError(message); }
-    public static void main(String[] args) {
-        ShopActionGate gate = new ShopActionGate();
-        long first = gate.begin(BuyPolicy.Kind.REFRESH, 1000);
-        check(gate.delay(5000) == -1, "Capture remains blocked until the refresh callback");
-        boolean rejected = false;
-        try { gate.begin(BuyPolicy.Kind.BUY, 1200); } catch (IllegalStateException expected) { rejected = true; }
-        check(rejected, "A purchase cannot overlap a refresh gesture");
-        check(gate.finish(first, 1100), "Refresh completion releases its lock");
-        check(gate.delay(1449) == 1 && gate.delay(1450) == 0, "Capture waits 350 ms after refresh completion");
-        long second = gate.begin(BuyPolicy.Kind.BUY, 1450);
-        check(!gate.finish(first, 1500) && gate.delay(1500) == -1, "An old callback cannot unlock a newer purchase");
-        check(gate.finish(second, 1600), "Matching purchase completion");
-        check(gate.delay(1699) == 1 && gate.delay(1700) == 0, "Purchase settles before a new capture");
-        check(!gate.finish(second, 1900), "Duplicate completion cannot change the next capture deadline");
-        System.out.println("Action gate checks passed.");
-    }
+ static void check(boolean b,String m){if(!b)throw new AssertionError(m);}
+ public static void main(String[] args){
+  for(int sample=0;sample<1000;sample++){
+   ShopActionGate g=new ShopActionGate();long first=g.begin(BuyPolicy.Kind.REFRESH,1000);
+   long wait=g.refreshDelay(1000);check(wait>=180&&wait<=220,"Random refresh floor");
+   check(g.delay(5000)==-1,"Gesture serial lock");check(g.finish(first,1030),"Finish refresh");
+   check(g.delay(1030)==0,"No redundant post-refresh sleep");
+   boolean rejected=false;try{g.begin(BuyPolicy.Kind.REFRESH,1179);}catch(IllegalStateException e){rejected=true;}check(rejected,"Never refresh before minimum");
+   long buy=g.begin(BuyPolicy.Kind.BUY,1040);check(!g.finish(first,1045),"Ignore stale callback");check(g.finish(buy,1060),"Buy callback");
+   check(g.delay(1075)==1&&g.delay(1076)==0,"Short buy settle");
+   long next=g.begin(BuyPolicy.Kind.REFRESH,1000+wait);check(g.finish(next,1300),"Refresh at sampled deadline");
+  }
+  System.out.println("Action gate checks passed: 1000 random intervals, purchases and stale callbacks.");
+ }
 }

@@ -28,3 +28,7 @@ Portraits in `assets/portraits/` come from each record's `picture` URL on `img.d
 ## Formation UI anchor
 
 `assets/templates/lineup-button.bin` is a 432-byte RGB descriptor extracted from the center of the in-game formation button in a user-provided reference screenshot. It contains the button artwork only, not the full screenshot, player names or account details. Formation preview images and full fixture screenshots remain local and are not bundled into the public repository.
+
+## 多赛季目录（2026-12-04）
+
+新增 S19、S16 目录，来源为 `https://www.dataj.cc/api/web/gamedata?setId=19` 与 `setId=16`，头像链接来自对应返回字段。筛选可见、heroType=0、费用 1～5 的条目，按名字去重，包含部分变体。目录与素材不宣称官方完整性，权利归原权利人。S18 保留原随包数据。

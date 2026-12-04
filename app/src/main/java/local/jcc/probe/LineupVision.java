@@ -36,11 +36,11 @@ final class LineupVision implements AutoCloseable {
         try(InputStream in=context.getAssets().open("templates/lineup-button.bin")) {
             byte[] bytes=in.readAllBytes();menuAnchor=new int[bytes.length];for(int i=0;i<bytes.length;i++)menuAnchor[i]=bytes[i]&255;
         }catch(IOException e){throw new IllegalStateException("缺少阵容入口模板",e);}
-        try(InputStream in=context.getAssets().open("champions_s18.json")) {
+        try(InputStream in=context.getAssets().open(SeasonCatalog.catalog(context))) {
             JSONArray rows=new JSONObject(new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)).getJSONArray("champions");
             for(int i=0;i<rows.length();i++) {
                 JSONObject row=rows.getJSONObject(i);String id=row.getString("id");
-                try(InputStream icon=context.getAssets().open("portraits/"+id+".png")) {
+                try(InputStream icon=context.getAssets().open(SeasonCatalog.portrait(context,id))) {
                     Bitmap b=BitmapFactory.decodeStream(icon);if(b==null)continue;
                     int[] pixels=new int[b.getWidth()*b.getHeight()];b.getPixels(pixels,0,b.getWidth(),0,0,b.getWidth(),b.getHeight());
                     portraits.add(new PortraitMatcher.Reference(id,row.getString("name"),PortraitMatcher.descriptor(pixels,b.getWidth(),0,0,b.getWidth(),b.getHeight())));b.recycle();

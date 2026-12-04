@@ -29,13 +29,19 @@ final class ShopOcr implements AutoCloseable {
     private volatile boolean recoveryRequested;
     private long previousFrameAt;
     private final java.util.Map<String, Integer> catalogCosts = new java.util.HashMap<>();
+    void warmUp(){
+        Bitmap image=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);
+        com.google.android.gms.tasks.Task<Text> task=null;
+        try{task=recognizer.process(InputImage.fromBitmap(image,0));Tasks.await(task,3,TimeUnit.SECONDS);}catch(Exception ignored){}
+        finally{if(task==null||task.isComplete())image.recycle();else task.addOnCompleteListener(Runnable::run,t->image.recycle());}
+    }
     void requestRecovery() { recoveryRequested = true; }
 
     boolean cachedLastFrame() { return cached; }
 
     ShopOcr(Context context) {
         try {
-            org.json.JSONArray rows = new org.json.JSONObject(new String(asset(context, "champions_s18.json"), java.nio.charset.StandardCharsets.UTF_8)).getJSONArray("champions");
+            org.json.JSONArray rows = new org.json.JSONObject(new String(asset(context, SeasonCatalog.catalog(context)), java.nio.charset.StandardCharsets.UTF_8)).getJSONArray("champions");
             for (int i = 0; i < rows.length(); i++) { org.json.JSONObject c = rows.getJSONObject(i); catalogCosts.put(c.getString("name"), c.getInt("price")); }
         } catch (org.json.JSONException e) { throw new IllegalStateException("棋子目录读取失败", e); }
 
@@ -166,6 +172,7 @@ final class ShopOcr implements AutoCloseable {
             PhoneVision.Template sample = new PhoneVision.Template(mask, PhoneLayout.NAME_W, PhoneLayout.NAME_H);
             double best = .90;
             for (int j = 0; j < templates.length; j++) {
+                if(!catalogCosts.containsKey(PhoneVision.NAMES[j]))continue;
                 double score = PhoneVision.score(sample, templates[j]);
                 if (score >= best) { best = score; known = PhoneVision.NAMES[j]; }
             }

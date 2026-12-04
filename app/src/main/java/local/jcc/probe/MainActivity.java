@@ -359,6 +359,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
+        if(targetCards!=null){targetCards.reloadSeason();deckStore=new DeckStore(this);}
         if (deckStore != null && editingDeckId != null) {
             DeckStore.Deck current=deckStore.current();
             if (!current.id.equals(editingDeckId) || !current.targets.equals(loadedTargets) || !current.preview.equals(loadedPreview)) reloadDeckChoices(current.id);

@@ -17,12 +17,12 @@ final class DeckStore {
         boolean isCode() { return !code.isEmpty(); }
     }
     private final SharedPreferences prefs;
-    DeckStore(Context context) { this(context.getSharedPreferences("probe", Context.MODE_PRIVATE)); }
+    DeckStore(Context context) { this(context.getSharedPreferences(SeasonCatalog.preferences(context), Context.MODE_PRIVATE)); }
     DeckStore(SharedPreferences prefs) { this.prefs = prefs; }
     List<Deck> all() {
         String raw = prefs.getString("decks", null);
         if (raw == null) {
-            Deck first = new Deck(UUID.randomUUID().toString(), "默认卡组", prefs.getString("targets", "可酷伯"));
+            Deck first = new Deck(UUID.randomUUID().toString(), "默认卡组", prefs.getString("targets", ""));
             List<Deck> decks = new ArrayList<>(); decks.add(first); write(decks, first.id); return decks;
         }
         try {

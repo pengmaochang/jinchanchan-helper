@@ -59,7 +59,8 @@ public class CaptureService extends AccessibilityService {
     @Override protected void onServiceConnected() {
         instance = this;
         if (trace == null) trace = new AssistTrace(this);
-        record("service connected version=" + "0.10.0");
+        record("service connected version=0.11.0");
+        worker.execute(()->{try{if(recognizer==null)recognizer=new ShopOcr(this);recognizer.warmUp();}catch(Exception e){record("OCR warmup: "+e);}});
         handler.removeCallbacks(health); handler.postDelayed(health, 1000);
         status("服务已连接。可显示悬浮窗进行商店识别。");
     }
@@ -90,6 +91,14 @@ public class CaptureService extends AccessibilityService {
             overlay.show();
             status("点击开启后，商店打开就自动识别购买");
         } catch (RuntimeException e) { status("显示悬浮窗失败：" + e.getMessage()); }
+    }
+    void switchSeason(int id){
+        if(!SeasonCatalog.valid(id)||id==SeasonCatalog.current(this))return;
+        cancelLineup();stopScanning("切换赛季，已暂停");
+        getSharedPreferences("probe",MODE_PRIVATE).edit().putInt("season",id).apply();
+        worker.execute(()->{if(recognizer!=null)recognizer.close();recognizer=new ShopOcr(this);recognizer.warmUp();});
+        selectDeck(new DeckStore(this).current().id);
+        status("已切换 "+SeasonCatalog.title(id)+"，请选择本赛季阵容后开启");
     }
     void hideOverlay() { cancelLineup(); stopScanning("悬浮窗已关闭"); if (overlay != null) { overlay.remove(); overlay = null; } }
     void setAutoRefresh(boolean enabled) {
@@ -385,6 +394,7 @@ public class CaptureService extends AccessibilityService {
     private void tap(long token, BuyPolicy.Decision action, BuyPolicy.Frame frame, int width, int height, long frameStarted) {
         if (!scanning || token != generation) return;
         if (!PhoneLayout.accepts(width, height)) { waitForGame("已开启 · 等待游戏横屏"); return; }
+        if(action.kind==BuyPolicy.Kind.REFRESH && actionGate.refreshDelay(SystemClock.elapsedRealtime())>0){handler.postDelayed(scanNext,actionGate.refreshDelay(SystemClock.elapsedRealtime()));return;}
         if (action.kind == BuyPolicy.Kind.REFRESH && !policy.isAutoRefresh()) {
             status("自动刷新已关闭，取消待执行刷新"); handler.post(scanNext); return;
         }

@@ -16,7 +16,7 @@ final class ScanOverlay {
     private final LinearLayout panel;
     private final WindowManager.LayoutParams params;
     private final Switch assistSwitch, refreshSwitch;
-    private final TextView deckLabel;
+    private final TextView deckLabel,seasonLabel;
     private final EditText reserveInput;
     private PopupMenu deckMenu;
     private boolean attached, expanded, running, syncing, moved;
@@ -51,6 +51,15 @@ final class ScanOverlay {
         TextView fold = text("⌄", 24, Color.rgb(169, 187, 206)); fold.setGravity(Gravity.CENTER);
         fold.setContentDescription("收起为图标"); fold.setOnClickListener(v -> collapse());
         heading.addView(fold, new LinearLayout.LayoutParams(dp(32), dp(32))); panel.addView(heading);
+        seasonLabel=text(SeasonCatalog.title(SeasonCatalog.current(service))+"  ▾",12,Color.rgb(232,196,120));
+        seasonLabel.setGravity(Gravity.CENTER_VERTICAL);
+        seasonLabel.setOnClickListener(v->{
+            PopupMenu menu=new PopupMenu(service,seasonLabel);deckMenu=menu;
+            for(int id:SeasonCatalog.IDS)menu.getMenu().add(0,id,0,SeasonCatalog.title(id)).setCheckable(true).setChecked(id==SeasonCatalog.current(service));
+            menu.setOnMenuItemClickListener(item->{service.switchSeason(item.getItemId());seasonLabel.setText(SeasonCatalog.title(SeasonCatalog.current(service))+"  ▾");return true;});
+            menu.setOnDismissListener(m->deckMenu=null);menu.show();
+        });
+        panel.addView(seasonLabel,new LinearLayout.LayoutParams(-1,dp(32)));
         TextView label = text("当前卡组", 10, Color.rgb(148, 168, 190)); panel.addView(label);
         deckLabel = text(service.currentDeckName() + "  ▾", 13, Color.rgb(190, 239, 230));
         deckLabel.setSingleLine(true); deckLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);

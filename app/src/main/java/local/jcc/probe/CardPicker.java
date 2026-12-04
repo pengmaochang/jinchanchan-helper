@@ -16,6 +16,7 @@ import java.util.*;
 /** Search the bundled catalog; retain the exact saved order, including legacy names. */
 final class CardPicker extends LinearLayout {
     private static final int INK = 0xffedf0f5, MUTED = 0xff9ba8bd, GOLD = 0xffe8c478;
+    private int catalogSeason;
     private final EditText search;
     private final LinearLayout results;
     private final Flow chips;
@@ -29,10 +30,7 @@ final class CardPicker extends LinearLayout {
     }
     CardPicker(Context context) {
         super(context); setOrientation(VERTICAL);
-        try (InputStream in = context.getAssets().open("champions_s18.json")) {
-            JSONArray list = new JSONObject(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getJSONArray("champions");
-            for (int i = 0; i < list.length(); i++) catalog.add(new Card(list.getJSONObject(i)));
-        } catch (IOException | JSONException e) { throw new IllegalStateException("棋子目录读取失败", e); }
+        loadCatalog(context);
         search = new EditText(context); search.setSingleLine(true); search.setTextSize(14); search.setTextColor(INK);
         search.setHint("搜索棋子名字，例如：黛、娜"); search.setHintTextColor(0xff6d7b90);
         search.setPadding(dp(12), 0, dp(12), 0); search.setBackground(shape(0xff121923, 10));
@@ -52,6 +50,14 @@ final class CardPicker extends LinearLayout {
             @Override public void afterTextChanged(Editable e) {}
         });
     }
+    private void loadCatalog(Context context) {
+        catalogSeason=SeasonCatalog.current(context);
+        try (InputStream in = context.getAssets().open(SeasonCatalog.catalog(context))) {
+            JSONArray list = new JSONObject(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getJSONArray("champions");
+            for (int i = 0; i < list.length(); i++) catalog.add(new Card(list.getJSONObject(i)));
+        } catch (IOException | JSONException e) { throw new IllegalStateException("棋子目录读取失败", e); }
+    }
+    void reloadSeason(){if(catalogSeason==SeasonCatalog.current(getContext()))return;chips.removeAllViews();catalog.clear();for(Bitmap b:portraits.values())b.recycle();portraits.clear();loadCatalog(getContext());}
     String value() { return String.join("\n", selected); }
     void setValue(String value) {
         selected.clear(); selected.addAll(BuyPolicy.parseTargets(value)); search.setText(""); renderChips();
@@ -105,7 +111,7 @@ final class CardPicker extends LinearLayout {
     }
     private void addPortrait(LinearLayout parent, Card card, int size) {
         Bitmap bitmap = portraits.get(card.id);
-        if (bitmap == null) try (InputStream in = getContext().getAssets().open("portraits/" + card.id + ".png")) {
+        if (bitmap == null) try (InputStream in = getContext().getAssets().open(SeasonCatalog.portrait(getContext(),card.id))) {
             bitmap = BitmapFactory.decodeStream(in); if (bitmap != null) portraits.put(card.id, bitmap);
         } catch (IOException ignored) {}
         if (bitmap == null) return;
